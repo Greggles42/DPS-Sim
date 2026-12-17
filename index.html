@@ -3690,6 +3690,7 @@
     <details id="version-log-details">
     <summary style="cursor:pointer; font-size:1.17em; font-weight:bold; margin:0; list-style:revert;">Version log</summary>
     <ul style="font-size: 0.9rem; color: var(--muted); margin: 0.5rem 0 0; padding-left: 1.25rem;">
+            <li><strong>2.17</strong> — Fixes and input behavior. <strong>Spell proc resists:</strong> procs no longer show bogus partial resists against very high resists (e.g. 1000 CR Lady Vox); the resist chance is no longer capped at 200, and the NPC level modifiers and partial-resist adjustments now follow the live server formula. <strong>Inputs:</strong> V3 haste can now be edited by hand while bard songs/buffs are active. All auto-filled inputs now follow "most recent change wins": a manual edit holds until the next buff, gear or level change, which then recalculates the field (V1/V3 haste, spell ATK, special-attack reuse times, backstab skill, ranged archery skill and worn archery mod, and the item mod inputs on inventory import).</li>
             <li><strong>2.16</strong> — AA class lists audited against the live Quarm <code>altadv_vars</code> table: Mental Clarity and Channeling Focus now appear for Paladin, Ranger, Shadow Knight, Bard and Beastlord; Spell Casting Reinforcement, Expertise, Subtlety and Deftness now match the classes that actually get them. Load Preset Character maxes the corrected lists.</li>
             <li><strong>2.15</strong> — New <strong>Load Preset Character</strong> button in the Equipped Items bar (left of Import Inventory): pick a class and get a level 65 character in near-BIS Planes of Power gear with every AA the class can take maxed, to see roughly where that class's performance ceiling sits.</li>
             <li><strong>2.14</strong> — Server-accuracy audit: the sims now follow the live Quarm server code and database rules (October 2026 dump).
@@ -4375,7 +4376,7 @@
       }
 
       // When releasing: 1) Bump VERSION below. 2) Add a new <li> at the top of the Version log section above.
-      const VERSION = '2.16';
+      const VERSION = '2.17';
       const versionEl = $('app-version');
       if (versionEl) versionEl.textContent = 'v' + VERSION;
 
@@ -4689,6 +4690,8 @@
       var _baseSpellHaste = null;              // manual override offset while buffs are active (normally 0)
       var _preBuffSpellHaste = null;           // value to restore when all buffs are cleared
       var _preBuffV3Haste = null;              // v3-haste value to restore when all buffs are cleared
+      var _v3Override = null;                  // manual V3 value while buffs are active (null = use buff-derived)
+      var _manualRefresh = false;              // true only while a manual V3 edit refreshes the totals
       var _preBuffSpellAtk = null;             // spell-attack value to restore when all buffs are cleared
 
       function updateBuffTotals() {
@@ -4712,6 +4715,7 @@
           if (tblEmpty) tblEmpty.classList.remove('has-stat-buffs');
           if (typeof renderStatDistributor === 'function') renderStatDistributor();
           updateEffectiveHasteDisplay();
+          refreshReuseFromHaste();
           // Restore pre-buff spell haste values
           if (_preBuffSpellHaste !== null && spellHasteEl) {
             spellHasteEl._buffUpdate = true;
@@ -4719,6 +4723,7 @@
             spellHasteEl._buffUpdate = false;
             _preBuffSpellHaste = null;
           }
+          _v3Override = null;
           if (_preBuffV3Haste !== null && v3HasteEl) {
             v3HasteEl._buffUpdate = true;
             v3HasteEl.value = String(_preBuffV3Haste);
@@ -4750,10 +4755,12 @@
         var buffV3 = t.hasteBard || 0;
         if (spellHasteEl) {
           if (_preBuffSpellHaste === null) {
-            // First buff activation: save original value and reset base to 0
+            // First buff activation: save original value
             _preBuffSpellHaste = parseInt(spellHasteEl.value, 10) || 0;
-            _baseSpellHaste = 0;
           }
+          // Last-change-wins: any buff/context change recomputes from the buffs; only a manual V3 refresh keeps the typed values.
+          if (!_manualRefresh) _baseSpellHaste = 0;
+          if (_baseSpellHaste === null) _baseSpellHaste = 0;
           spellHasteEl._buffUpdate = true;
           spellHasteEl.value = String(_baseSpellHaste + buffV1);
           spellHasteEl._buffUpdate = false;
@@ -4762,8 +4769,10 @@
           if (_preBuffV3Haste === null) {
             _preBuffV3Haste = parseInt(v3HasteEl.value, 10) || 0;
           }
+          // Last-change-wins: any buff/context change drops the manual V3 value and shows the buff's contribution.
+          if (!_manualRefresh) _v3Override = null;
           v3HasteEl._buffUpdate = true;
-          v3HasteEl.value = String(Math.min(25, buffV3));
+          v3HasteEl.value = String(_v3Override !== null ? _v3Override : Math.min(25, buffV3));
           v3HasteEl._buffUpdate = false;
         }
         // Zero out spell-attack when buffs first become active; user can add bonus ATK on top
@@ -4772,9 +4781,13 @@
           if (_preBuffSpellAtk === null) {
             _preBuffSpellAtk = parseInt(spellAtkEl.value, 10) || 0;
           }
-          spellAtkEl._buffUpdate = true;
-          spellAtkEl.value = '0';
-          spellAtkEl._buffUpdate = false;
+          // Last-change-wins: buff changes reset the field to 0 (the buffs' ATK is added in the totals);
+          // a manual edit afterwards is bonus ATK on top until the next buff change.
+          if (!_manualRefresh) {
+            spellAtkEl._buffUpdate = true;
+            spellAtkEl.value = '0';
+            spellAtkEl._buffUpdate = false;
+          }
         }
         function markUptimeAveraged(el, id) {
           var averaged = !!(uptimeInfo && uptimeInfo.affectedIds[id]);
@@ -4833,6 +4846,7 @@
 
         // Effective stats readout — always updated via updateEffectiveHasteDisplay()
         updateEffectiveHasteDisplay();
+        refreshReuseFromHaste();
 
         // Mark dominated buffs
         document.querySelectorAll('.buff-item[data-buff-id]').forEach(function (el) {
@@ -5162,6 +5176,13 @@
       let flyingKickReuseManual = false;
       let kickReuseManual = false;
       let bashReuseManual = false;
+      // Last-change-wins: a haste change (typed or from buffs) replaces any manually typed reuse time.
+      function refreshReuseFromHaste() {
+        try {
+          backstabReuseManual = flyingKickReuseManual = kickReuseManual = bashReuseManual = false;
+          updateSpecialReuseDisplay();
+        } catch (e) { /* called before the reuse inputs exist */ }
+      }
       function updateSpecialReuseDisplay() {
         const classId = ($('class').value || '').toLowerCase();
         const type = ($('special-attack-type').value || 'none');
@@ -5457,6 +5478,18 @@
           }
         }
       }
+      // Last-change-wins: a typed backstab skill becomes the new base, so the next gear change
+      // reapplies the equipped mod on top of it instead of restoring a stale base.
+      (function () {
+        const el = $('backstab-skill');
+        if (!el) return;
+        el.addEventListener('input', function (e) {
+          if (e && e.isTrusted === false) return;
+          if (backstabSkillBaseForRestore == null) return;
+          const v = parseInt(el.value, 10);
+          if (!isNaN(v) && v >= 0) backstabSkillBaseForRestore = v;
+        });
+      })();
       function refreshBackstabModsFromCurrentWeapons() {
         function resolveSlotMod(prefix) {
           var current = (prefix === 'w1' ? w1BackstabModPercent : w2BackstabModPercent);
@@ -11021,7 +11054,9 @@
         var cap = getRangerArcheryCap(level);
         archeryEl.max = cap;
         archeryEl.placeholder = String(cap);
-        if (!_rangedArcherySkillUserSet) archeryEl.value = String(cap);
+        // Level change recomputes the cap and replaces any manually typed skill (last change wins).
+        _rangedArcherySkillUserSet = false;
+        archeryEl.value = String(cap);
       }
       // syncRangedArcheryCap is already triggered when #level changes (see level event listeners below)
       syncRangedArcheryCap();
@@ -11040,8 +11075,8 @@
       ['worn-haste', 'spell-haste', 'v3-haste'].forEach(function (id) {
         var el = $(id);
         if (!el) return;
-        el.addEventListener('input', updateSpecialReuseDisplay);
-        el.addEventListener('change', updateSpecialReuseDisplay);
+        el.addEventListener('input', refreshReuseFromHaste);
+        el.addEventListener('change', refreshReuseFromHaste);
       });
       // Browsers restore remembered form values (e.g. a V1 haste of 85) after scripts have run, and they do so
       // without firing input events, so the net-haste summary would keep showing the stale default/buff value.
@@ -11084,9 +11119,11 @@
           if (el._buffUpdate) return;
           // If buffs are active and user overrides, record the override as the new pre-buff base
           if (_preBuffV3Haste !== null) {
-            _preBuffV3Haste = Math.min(25, Math.max(0, parseInt(el.value, 10) || 0));
+            // Buffs active: keep the manual value instead of letting updateBuffTotals overwrite it.
+            _v3Override = Math.min(25, Math.max(0, parseInt(el.value, 10) || 0));
           }
-          updateBuffTotals(); // refresh effective stats bar
+          _manualRefresh = true;
+          try { updateBuffTotals(); } finally { _manualRefresh = false; } // refresh effective stats bar
         });
       })();
       // spell-attack: if user edits while buffs are active, treat as additional bonus ATK
@@ -11766,6 +11803,7 @@
           // Keep the visible worn archery mod box in sync: worn archery mods don't stack, so the
           // total is the higher of the new bow's own mod and the rest of the gear's highest mod.
           var wamEl = $('ranged-worn-archery-mod');
+          _rangedWornArcheryModUserSet = false; // gear change wins over an earlier manual edit
           if (wamEl) {
             var gearOnlyMod = parseInt(($('ranged-worn-archery-mod-gear-only') && $('ranged-worn-archery-mod-gear-only').value) || '0', 10) || 0;
             wamEl.value = String(Math.max(newBowMod, gearOnlyMod));
@@ -13753,10 +13791,10 @@
     var _gearOnlyArchMod = gearOnlyArcheryMod;
     var _gearOnlyEl = document.getElementById('ranged-worn-archery-mod-gear-only');
     if (_gearOnlyEl) _gearOnlyEl.value = String(_gearOnlyArchMod);
-    if (!_rangedWornArcheryModUserSet) {
-      var _wamEl = document.getElementById('ranged-worn-archery-mod');
-      if (_wamEl) _wamEl.value = String(totals.archeryMod || 0);
-    }
+    // Last-change-wins: a gear change replaces any manually typed worn archery mod.
+    _rangedWornArcheryModUserSet = false;
+    var _wamEl = document.getElementById('ranged-worn-archery-mod');
+    if (_wamEl) _wamEl.value = String(totals.archeryMod || 0);
     // Prime ranged-archery-mod with the bow's own mod now, so the "from weapon" display and any
     // later swap via applyRangedWeaponFromSearch (which maxes newBowMod against the gear-only field
     // above) start from the right baseline.

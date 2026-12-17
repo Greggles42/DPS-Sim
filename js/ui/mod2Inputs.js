@@ -54,13 +54,15 @@
     }
   }
 
-  /** Called by Import Inventory with the capped equipped totals. Fields the user overrode are kept. */
+  /** Called by Import Inventory with the capped equipped totals. Overwrites manual edits (latest change wins). */
   function setFromGear(capped) {
     equipped = {};
     KEYS.forEach(function (k) {
       equipped[k] = (capped && capped[k]) || 0;
       var e = el(k);
-      if (e && !userSet[k]) e.value = equipped[k];
+      // Last change wins: a gear import replaces any manually typed value.
+      userSet[k] = false;
+      if (e) e.value = equipped[k];
     });
     sync();
   }

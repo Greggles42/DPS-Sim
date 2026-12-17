@@ -839,9 +839,12 @@
       <p>
         For resistable proc spells, the sim checks immunity and then runs a resist calculation using target resist type (MR/FR/CR/DR/PR), level delta, and spell resist modifier.
       </p>
-      <div class="formula">resistChance = clamp(0, 200, targetResist + levelMod + resistModifier)</div>
-      <div class="formula">if roll &gt; resistChance: full land (100% damage)</div>
-      <div class="formula">if roll &lt;= resistChance: full resist (0%) or partial based on no-partial flag</div>
+      <div class="formula">resistChance = targetResist + levelMod + resistModifier   (no cap, no floor)</div>
+      <div class="formula">roll = 0..200; if roll &gt; resistChance: full land (100% damage)</div>
+      <div class="formula">if roll &lt;= resistChance: partial = 150 &times; (resistChance - roll) / resistChance, plus level adjustments; partial &ge; 100 is a full resist</div>
+      <p>
+        Level modifiers match the server's rules for NPC targets (including the extra resist bonus for mobs far above your level and the extra term for direct-damage spells). Because the chance is not capped, a target with very high resist (for example 1000 cold resist) fully resists essentially every proc; partial resists only show up when the resist chance is low enough for the partial amount to fall under 100.
+      </p>
       <p>
         Resulting proc damage is:
       </p>

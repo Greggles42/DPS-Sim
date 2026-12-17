@@ -636,23 +636,42 @@
    * @param {Function} rng
    * @returns {number} effectiveness 0–100 (100 = full damage, 0 = full resist, partial = scaled)
    */
-  function calcProcSpellResist(resistType, targetResist, resistModifier, casterLevel, targetLevel, noPartialResist, targetResistChanceBonus, rng) {
+  function calcProcSpellResist(resistType, targetResist, resistModifier, casterLevel, targetLevel, noPartialResist, targetResistChanceBonus, rng, isDirectDamage) {
     if (resistType == null || resistType === RESIST_TYPE_NONE) return 100;
     if (targetResistChanceBonus > 0 && rng() * 100 < targetResistChanceBonus) return 0;
-    const levelDiff = (targetLevel != null ? targetLevel : 60) - (casterLevel != null ? casterLevel : 60);
+    const RESIST_FALLOFF = 67; // live Quarm Spells:ResistFalloff
+    const cLvl = casterLevel != null ? casterLevel : 60;
+    const tLvl = targetLevel != null ? targetLevel : 60;
+    const levelDiff = tLvl - cLvl;
+    // Player caster -> NPC target (spells.cpp:4107-4175). Live Quarm has
+    // UseClassicResists=false, so there is NO 200 cap/floor on resist_chance.
     let tempLevelDiff = levelDiff;
-    if (tempLevelDiff > 15) tempLevelDiff = 15;
+    if (tLvl >= RESIST_FALLOFF) tempLevelDiff = Math.max(0, (RESIST_FALLOFF - 1) - cLvl);
     if (tempLevelDiff < -9) tempLevelDiff = -9;
-    let levelMod = Math.floor((tempLevelDiff * tempLevelDiff) / 2);
+    let levelMod = Math.trunc((tempLevelDiff * tempLevelDiff) / 2);
     if (tempLevelDiff < 0) levelMod = -levelMod;
-    let resistChance = targetResist + levelMod + (resistModifier != null ? resistModifier : 0);
-    resistChance = Math.max(0, Math.min(200, resistChance));
+    if (cLvl < 50) {
+      if (tLvl >= cLvl + 4 + Math.trunc(cLvl / 6)) levelMod += 70 + cLvl * 6;
+    } else if (cLvl < 64) {
+      if (levelDiff >= 13) levelMod = cLvl * 5;
+    } else if (levelDiff >= 16) {
+      levelMod = cLvl * 5;
+    }
+    if (isDirectDamage) {
+      const dd = tLvl >= RESIST_FALLOFF ? Math.max(0, (RESIST_FALLOFF - 1) - cLvl) : tLvl - cLvl;
+      if (dd > 0 && tLvl >= 17) levelMod += 2 * dd;
+    }
+    const resistChance = targetResist + levelMod + (resistModifier != null ? resistModifier : 0);
     const roll = Math.floor(rng() * 201);
     if (roll > resistChance) return 100;
-    if (noPartialResist) return 0;
-    const partialModifier = resistChance > 0 ? Math.floor(150 * (resistChance - roll) / resistChance) : 100;
-    const effectiveness = Math.max(0, Math.min(100, 100 - partialModifier));
-    return effectiveness;
+    if (noPartialResist || resistChance === 0) return 0;
+    let partialModifier = Math.trunc(150 * (resistChance - roll) / resistChance);
+    if (tLvl > cLvl && tLvl >= 17 && cLvl <= 50) partialModifier += 5;
+    if (tLvl >= 30 && cLvl <= 50) partialModifier += (tLvl - 25);
+    if (tLvl < 15) partialModifier -= 5;
+    if (partialModifier <= 0) return 100;
+    if (partialModifier >= 100) return 0;
+    return 100 - partialModifier;
   }
 
   /**
@@ -680,7 +699,8 @@
     const targetLevel = options.mobLevel != null ? options.mobLevel : 60;
     const noPartial = !!(weapon.procSpellNoPartialResist);
     const resistChanceBonus = options.targetResistChanceBonus != null ? options.targetResistChanceBonus : 0;
-    return calcProcSpellResist(resistType, targetResist, resistModifier, casterLevel, targetLevel, noPartial, resistChanceBonus, rng);
+    const isDirectDamage = !(weapon.procBuffDurationTicks > 0);
+    return calcProcSpellResist(resistType, targetResist, resistModifier, casterLevel, targetLevel, noPartial, resistChanceBonus, rng, isDirectDamage);
   }
 
   /**
