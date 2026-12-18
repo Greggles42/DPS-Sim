@@ -191,7 +191,7 @@
           <strong>Special attacks (backstab, flying kick, kick, bash, etc.)</strong> — <strong>Yes, they count.</strong> Each time a special fires on its cooldown, the sim adds <strong>one primary-hand swing hate event</strong> — the <strong>same amount</strong> as a normal main-hand auto (weapon base + main-hand damage bonus), including on a miss. Special <strong>damage</strong> does not add extra threat in this model: a huge backstab number does not increase swing hate beyond that single MH-sized slice.
         </li>
         <li>
-          <strong>Monk fistweaving</strong> — Weaved punches add swing threat as their configured fist base (epic vs non-epic), using the same "primary style" helper as other MH swing hate for those events (<code>meleeSwingThreatPrimary(fistBase, 0)</code>).
+          <strong>Monk 2H weave</strong> — Weaved punches add swing threat as their configured fist base (epic vs non-epic), using the same "primary style" helper as other MH swing hate for those events (<code>meleeSwingThreatPrimary(fistBase, 0)</code>).
         </li>
         <li>
           <strong>The proc/click hate cap only clamps non-damage hate.</strong> EQMacEmu gates the 400 cap on <code>!CanClassCastSpell(spell_id)</code> (<code>mob.h</code>) — whether the spell is on the caster's <em>own</em> class spell list. Every proc, item click, or rune this sim models is <strong>not</strong> on the player's own class list (they're weapon-triggered or clicky-triggered spells), so the cap always applies here — but even then it only clamps the <strong>non-damage</strong> hate component. Direct-damage hate is added afterward, always uncapped: <code>combinedHate = min(nonDamageHate, 400) + damageHate</code>. So a capped proc that also deals a large hit can still generate well over 400 total threat.
@@ -334,7 +334,7 @@
         The same mechanic also covers the non-weapon skills the sim models: <strong>Offense</strong>, <strong>Double Attack</strong>, and <strong>Dual Wield</strong> on the Melee tab; <strong>Defense</strong>, <strong>Dodge</strong>, <strong>Parry</strong>, <strong>Riposte</strong>, and <strong>Block</strong> on the Tanking tab; and <strong>Kick</strong>, <strong>Bash</strong>, <strong>Flying Kick</strong>, <strong>Dragon Punch</strong>, <strong>Eagle Strike</strong>, <strong>Tiger Claw</strong>, and <strong>Round Kick</strong> for whichever special attack is selected (see section 7.5.1). Import Inventory scans every equipped item for these skill mods too, keeping only the highest value seen per skill (a Dodge-mod ring and a Dodge-mod cloak don't add together — only the bigger one counts), and the Equipped Items summary lists each one it finds under a "Worn +&lt;Skill&gt; %" line, with a note when more than one item carries the same mod. Base training in these skills still has to be entered by hand (trainers grant it, not gear, so it isn't in an inventory export) — the gear mod is applied on top of whatever base skill value is in each field.
       </p>
       <p>
-        When dual wielding, the mainhand and offhand weapons roll to-hit and offense rating using <em>their own</em> weapon skill — a 1H Slash mainhand paired with a 1H Blunt offhand uses each weapon's own skill (and its own item skill mod, if any) independently. Whenever a genuine offhand weapon is equipped, the report breaks the skill and offense rating out into "MH" and "OH" lines. (Fistweaving and two-hand weaving reswing the same mainhand weapon, so they use one shared skill line instead.)
+        When dual wielding, the mainhand and offhand weapons roll to-hit and offense rating using <em>their own</em> weapon skill — a 1H Slash mainhand paired with a 1H Blunt offhand uses each weapon's own skill (and its own item skill mod, if any) independently. Whenever a genuine offhand weapon is equipped, the report breaks the skill and offense rating out into "MH" and "OH" lines. (2H weaving reswings the same mainhand weapon, so they use one shared skill line instead.)
       </p>
       <p>
         STR contributes through:
@@ -767,11 +767,11 @@
     </div>
 
     <div class="card">
-      <h2>7.10) 2H Weave / Monk Non-Epic Fistweave (Equipped Offhand) <span class="badge badge-game">In-Game Mechanic</span></h2>
+      <h2>7.10) 2H Weave (Equipped Offhand) <span class="badge badge-game">In-Game Mechanic</span></h2>
       <p>
         Warriors, Rangers, and Beastlords can "weave" a 1H offhand weapon alongside a two-handed primary by enabling
         <strong>2H Weave</strong>. Monks using a 2H weapon with a 1H weapon in the offhand slot use the same mechanic
-        whenever <strong>Force Fistweaving</strong> is checked — the sim always assumes non-epic fistweaving (bare fists,
+        whenever <strong>Force 2H Weave</strong> is checked — the sim always assumes non-epic 2H weaving (bare fists,
         27-decisecond swing, 14 base damage when not weaving an offhand weapon), since that's the general case; the
         Epic 1.0 fist weapon's faster/lighter numbers (16 decisecond, 9 base) aren't exposed in the UI. In both cases,
         every mainhand round produces one weave opportunity.
@@ -818,7 +818,7 @@
         High target resists can heavily suppress elemental contribution; this is why elemental-heavy weapons can vary by target profile.
       </p>
       <p class="muted">
-        The sim uses five independent RNG streams per fight, each seeded separately so that rolls in one category never influence rolls in another: the main stream (mainhand hit/damage/DA/crit), a proc stream (proc trigger, resist, and SCF crit rolls), an elemental stream (elemental base adder rolls), a weave stream (fistweave/2H-weave DW checks), and a special stream (backstab/flying-kick hit, damage, crit, double-backstab DA check, and Master Wu trigger/skill rolls). This ensures that swapping a weapon between mainhand and offhand — which changes the number of mainhand swing rolls between special events — cannot shift the RNG state seen by backstab rolls, and vice versa.
+        The sim uses five independent RNG streams per fight, each seeded separately so that rolls in one category never influence rolls in another: the main stream (mainhand hit/damage/DA/crit), a proc stream (proc trigger, resist, and SCF crit rolls), an elemental stream (elemental base adder rolls), a weave stream (2H-weave DW checks), and a special stream (backstab/flying-kick hit, damage, crit, double-backstab DA check, and Master Wu trigger/skill rolls). This ensures that swapping a weapon between mainhand and offhand — which changes the number of mainhand swing rolls between special events — cannot shift the RNG state seen by backstab rolls, and vice versa.
       </p>
     </div>
 
@@ -1649,7 +1649,7 @@
         <li>Not excluded by the No Drop filter (if enabled).</li>
       </ul>
       <p>
-        Surviving weapons are split into a <strong>primary list</strong> (can equip in mainhand) and a <strong>secondary list</strong> (1H types that can go in the offhand). Every valid mainhand+offhand pair — including 2H solo, and 2H+offhand for Monk fistweave and 2H Weave classes — is pre-built as a combinations list. For bane-only targets (Seru, Emperor Ssraeshza), any combination where neither weapon has the required bane is removed immediately.
+        Surviving weapons are split into a <strong>primary list</strong> (can equip in mainhand) and a <strong>secondary list</strong> (1H types that can go in the offhand). Every valid mainhand+offhand pair — including 2H solo, and 2H+offhand for the Monk and the other 2H Weave classes — is pre-built as a combinations list. For bane-only targets (Seru, Emperor Ssraeshza), any combination where neither weapon has the required bane is removed immediately.
       </p>
       <p>
         All of your current character settings (haste, STR, DEX, worn ATK, spell ATK, offense skill, target AC/level/resists, fight duration, all AAs, disc flags, backstab skill, etc.) are captured into a shared base configuration that every simulation in every phase will use.
@@ -1665,7 +1665,7 @@
 
       <h3>18.3) Phase 2 — Offhand solo</h3>
       <p>
-        Every weapon on the secondary list is simulated <strong>alone in the offhand with no mainhand</strong>. For Monk non-epic fistweave and 2H Weave (Warrior/Ranger/Beastlord), the offhand is instead paired with the best 2H weapon found in Phase 1 as a reference primary — this captures the correct combined swing contribution for those mechanics rather than attributing all output to the offhand alone.
+        Every weapon on the secondary list is simulated <strong>alone in the offhand with no mainhand</strong>. For 2H Weave (Monk/Warrior/Ranger/Beastlord), the offhand is instead paired with the best 2H weapon found in Phase 1 as a reference primary — this captures the correct combined swing contribution for those mechanics rather than attributing all output to the offhand alone.
       </p>
       <p>
         At the end of Phase 2, the top 10 offhand weapons are saved. Then <strong>coarse combination scores</strong> are computed for every pair by simply adding the individual mainhand DPS + offhand DPS scores from the solo phases. This is an approximation (it ignores dual-wield interaction effects) but it is fast and sufficient to identify the top 500 candidates to carry forward.
@@ -2479,6 +2479,116 @@
         which buff(s) and at what uptime — so a value like "+8 ATK" is clearly flagged as an average rather than
         looking like a flat, always-on number.
       </p>
+    </div>
+
+    <div class="card">
+      <h2>27) Class Summary — Comparing Every Class <span class="badge badge-sim">Sim Feature</span></h2>
+      <p>
+        The Class Summary tab puts all 15 classes on the same footing and shows each one's DPS ceiling and the weapons
+        needed to reach it. It does not use, or change, whatever character you have set up on the other tabs.
+      </p>
+
+      <h3>27.1) The shared baseline</h3>
+      <ul>
+        <li><strong>Character:</strong> level 65, Planes of Power era, wearing the same near-BiS gear as
+          <em>Load Preset Character</em> (section 0.5) with every AA the class can take at max rank.</li>
+        <li><strong>Stats:</strong> STR, DEX and the caster's INT/WIS are assumed to be at the stat cap (305 with
+          Planar Power maxed), as in Easy mode.</li>
+        <li><strong>Haste and ATK:</strong> worn haste comes from the gear (41% if the gear has none) plus 85% spell
+          haste; that combined total is capped at 100% by the usual haste rules, then 25% over-haste (V3) is added on top, so every
+          melee and archery class is simulated at 125% haste (the over-haste value can be changed on the tab). Worn ATK is at least 150, or the gear's own ATK if higher.
+          Spell ATK is 200 (150 for pure casters).</li>
+        <li><strong>Target:</strong> a Raid-style mob by default (AC 400, matching the Quarm final boss encounter; level 65, 75 to every resist), attacked from behind.
+          Target, haste, meditation style and a few other options can be changed on the tab.</li>
+        <li><strong>Casters</strong> also get Voice of Quellious (mana pool, mana regeneration and INT/WIS) so mana pools are comparable.
+          Weapon-dependent extras such as Duelist or Inner Flame are left off, as on the other tabs by default.</li>
+      </ul>
+
+      <h3>27.2) Melee and hybrid classes</h3>
+      <p>
+        Every weapon the class can use is tested the same way Rank Weapons does it: each mainhand weapon alone,
+        each offhand weapon alone, a quick estimate for every pairing, and then a full-length simulation of the
+        strongest pairings (6000-second fights averaged over several runs). Two-handers, dual wield, and offhand-only
+        setups are all considered. Monks, Warriors, Rangers and Beastlords also try a two-hander with an offhand
+        weapon (2H weave). The table shows the best
+        result overall; when that result needs weaving, the row details also show the best setup without it. The
+        "Allow 2H weave" checkbox turns weaving off entirely, so only standard setups are ranked.
+        Rogues use Backstab from behind; the other melee classes use their default special attack (kick, bash, flying kick).
+      </p>
+      <p>
+        Rangers get two rows: <em>Ranger (Melee)</em> (the best weapon setup, including 2H weave) and <em>Ranger (Bow)</em>
+        (every usable bow and arrow combination). The bow row is steady-state archery DPS with Eagle Eye (+40% to-hit) always on. Trueshot is off by default, like the other big melee disciplines. The bow is assumed to be shooting a stationary target, as the Ranged tab does by default: a level 51+ Ranger does double archery damage against an NPC that is not moving or rooted, which is the normal case for a tanked raid boss. The summary always assumes this; there is no option to turn it off. Ticking <strong>Enable Trueshot for rangers</strong> adds the Trueshot discipline, which is a single 2-minute window
+        (+105% archery damage and extra accuracy). The sim measures the bow for exactly those 120 seconds to get the <em>Peak</em>
+        figure, and the <em>5-minute</em> figure averages 2 minutes of Trueshot with 3 minutes of normal archery, so the
+        discipline only counts for the time it is actually active. Bow and arrow pairs are ranked by that 5-minute average, and the
+        row details list the in-window and sustained DPS for each setup</p>
+      <p class="muted">
+        Paladin, Shadow Knight, Ranger, Beastlord and Bard spells and songs are not included in their numbers; they
+        show weapon damage only.
+      </p>
+
+      <h3>27.3) Casters — peak versus 5-minute DPS</h3>
+      <p>
+        Casters are shown with two numbers from the Rotation Planner engine (section 19):
+      </p>
+      <ul>
+        <li><strong>Peak:</strong> the best rotation of up to eight spells over a 5-minute fight with unlimited mana.
+          This is the non-starved ceiling.</li>
+        <li><strong>5-minute:</strong> the same fight with the real mana pool from the gear, stats and buff, and real mana
+          regeneration. Once the caster cannot afford its best spell it switches to the most mana-efficient ones. The row
+          details show roughly when the mana ran out. The 5-minute number is orange when it is meaningfully below peak.</li>
+      </ul>
+      <p>
+        Both numbers are tried with two different spell books (the recommended mix of spell types, and the eight
+        highest-damage spells) and the better one is kept, since a real caster would pick different spells for a burst
+        than for a long fight. Casters have no swing damage, so their "weapons" are the Primary, Secondary and Range slot
+        items that help them: spell-damage focus effects, extra mana, INT/WIS, mana regeneration and similar. Each slot
+        is tried against every usable item and the best combination, by 5-minute DPS, is shown.
+        The table's last column shows the spell rotation instead of the gear: the spells the caster actually casts, with
+        casts per minute. The row details give each spell's share of damage, its average hit and mana cost, the opening
+        sequence, what the caster falls back to once it runs out of mana, and (below that) the gear that was used.
+      </p>
+
+      <h3>27.4) Pets</h3>
+      <p>
+        For Magicians, Necromancers, Shamans, Shadow Knights and Beastlords the best pet the class can summon at level 65
+        is simulated and its melee DPS is added to the total, shown as a separate segment in the bar. The pet swings use the
+        same server rules as any NPC: a flat minimum/maximum damage roll mitigated by the target's AC, the pet's own skill,
+        ATK and STR for to-hit and damage, <strong>double attack</strong>, and <strong>dual wield</strong> (the sim always gives the pet
+        an off-hand round, which swings with the usual dual-wield chance). A Beastlord's pet also gets the strongest "Spirit of" proc buff.
+      </p>
+      <p>
+        <strong>Pet focus items.</strong> The server boosts a pet when its owner wears a pet focus item that covers the pet's level.
+        The sim uses the Symbol of Ancient Summoning for Magicians, Necromancers and Beastlords (+1 pet level, +30 AC, +25 ATK and
+        extra minimum/maximum damage that depends on the class; the Gloves of Dark Summoning are the fallback for low-level pets).
+        Because the Symbol takes the Range slot, a Magician or Necromancer keeps it there instead of searching the Range slot for a
+        spell-damage item. Shamans and Shadow Knights have no pet focus item. The elemental staffs and Soltemple items need an
+        element-matched pet and are not modeled.
+      </p>
+      <p>
+        <strong>Pet buffs.</strong> By default the sim picks the best combination from a realistic raid buff set: Enchanter haste
+        (Speed of Vallon, Visions of Grandeur, Speed of the Brood), Shaman buffs (Ferine Avatar and the Avatar line, Focus of the Seventh,
+        Khura's Focusing, Spiritual Strength, Spirit of Bih`Li), Ranger Protection of the Wild and Druid Strength of Tunare, plus the
+        Beastlord's own Sha's Ferocity, Ferocity and Savagery when the owner is a Beastlord. Buffs are added one at a time while each
+        one still raises the pet's DPS, using the same stacking rules as the Buffs panel. The row details list what was chosen and the
+        unbuffed DPS. Turn "Auto-apply best pet buffs" off to use only the manual pet haste value.
+      </p>
+      <p>
+        The pet is assumed to attack from the same side as the player (behind unless you tick "Attack from the front"), so a Warrior-class
+        mob's parry, riposte and dodge only apply when attacking from the front. The pet sim only covers the pet's own melee; it does not
+        model pet spells or the pet taking damage and dying.
+      </p>
+
+      <h3>27.5) What the numbers are not</h3>
+      <ul>
+        <li>They are single-target, steady-state ceilings, not burst windows, and they do not include disciplines,
+          clickies or other cooldowns that are not modeled elsewhere in the simulator.</li>
+        <li>Utility is not scored: an Enchanter's crowd control, a Bard's songs, a Cleric's healing, a Shaman's slows
+          and similar do not appear in DPS.</li>
+        <li>GM and test items (such as The Ban Hammer and the bow Oakwynd) are never considered.</li>
+        <li>The weapon pool includes no-drop items by default, so the ceiling may be an item few players can get.
+          Untick that box to see only tradeable items.</li>
+      </ul>
     </div>
 
     <p class="muted">

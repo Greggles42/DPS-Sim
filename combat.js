@@ -3272,7 +3272,7 @@
     }
     if (report.fistweaving && (report.fistweaving.swingThreat || 0) > 0) {
       const fwSt = report.fistweaving.swingThreat || 0;
-      const fwThreatLabel = (report.fistweaving.weaveMode === 'twoHandWeave') ? '2H Weave (equipped secondary)' : 'Fistweaving (unarmed swings)';
+      const fwThreatLabel = (report.fistweaving.weaveMode === 'twoHandWeave') ? '2H Weave (equipped secondary)' : '2H Weave (unarmed swings)';
       lines.push('  ' + fwThreatLabel);
       lines.push(padLine('    Swing threat (approx):', String(Math.round(fwSt))));
       lines.push(padLine('    Swing TPS (threat, approx):', dur ? (fwSt / dur).toFixed(2) : '—'));
@@ -3464,7 +3464,7 @@
       const wphys = fw.baseDamage != null ? fw.baseDamage : '—';
       const ohSectionTitle = (fw.weaveMode === 'twoHandWeave')
         ? '  *** 2H Weave (equipped secondary) ***'
-        : '  *** Non-Epic Fistweaving (equipped secondary) ***';
+        : '  *** 2H Weave (equipped secondary) ***';
       lines.push('');
       lines.push(ohSectionTitle);
       lines.push('    Weaved attacks use the offhand item\'s damage and delay (no automatic offhand round swings; proc fires on DW check pass).');
@@ -3485,13 +3485,12 @@
       const fw = report.fistweaving;
       const fwAcc = fw.swings > 0 ? (fw.hits / fw.swings * 100).toFixed(1) : '0';
       const fwDmg = fw.baseDamage != null ? fw.baseDamage : 9;
-      const is2HWeave = fw.weaveMode === 'twoHandWeave';
       const fwWeaponHasProc = fw.usesEquippedOffhandWeapon && report.weapon2 && report.weapon2.anticipatedProcChancePerRound > 0;
       const fwTitle = fw.usesEquippedOffhandWeapon
-        ? ((is2HWeave ? '2H Weave' : 'Fistweaving') + ' — secondary weapon base ' + fwDmg + ' / delay ' + (fw.nonEpicWeaponDelayDecisec != null ? fw.nonEpicWeaponDelayDecisec : '—') + (fwWeaponHasProc ? '' : ' (no proc)'))
-        : ('Fistweaving (' + fwDmg + ' dmg, no proc)');
+        ? ('2H Weave — secondary weapon base ' + fwDmg + ' / delay ' + (fw.nonEpicWeaponDelayDecisec != null ? fw.nonEpicWeaponDelayDecisec : '—') + (fwWeaponHasProc ? '' : ' (no proc)'))
+        : ('2H Weave (' + fwDmg + ' dmg, no proc)');
       lines.push('  ' + fwTitle);
-      const reactionLabel = is2HWeave ? '    2H Weave reaction delay:' : '    Fistweave reaction delay:';
+      const reactionLabel = '    2H Weave reaction delay:';
       if (fw.reactionDelayMs != null) lines.push(padLine(reactionLabel, String(fw.reactionDelayMs) + 'ms'));
       if (fw.mainhandSwingDelayMs != null) lines.push(padLine('    Mainhand swing timer:', String(Number(fw.mainhandSwingDelayMs).toFixed(0)) + 'ms'));
       if (fw.offhandSwingDelayMs != null) {

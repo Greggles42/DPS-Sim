@@ -60,6 +60,9 @@
     });
     var avoidance = (eq.getAvoidanceNPC ? eq.getAvoidanceNPC(o.targetLevel) : o.targetLevel * 9 + 5) +
       (o.targetAvoidance || 0);
+    // Parry, riposte and dodge are only rolled against attackers in front of the defender (Mob::AvoidDamage InFront);
+    // callers that model a flanking pet pass targetFromBehind. Block has no facing check.
+    if (o.targetFromBehind) { rates.parry = 0; rates.riposte = 0; rates.dodge = 0; }
     return {
       rates: rates,
       hitChance: eq.getHitChance ? eq.getHitChance(o.petToHit, avoidance) : 0.7,
@@ -120,7 +123,7 @@
     var defense = buildTargetDefense({
       targetLevel: o.targetLevel, targetAc: o.targetAc,
       targetAvoidance: o.targetAvoidance, targetClassId: o.targetClassId,
-      petToHit: pet.toHit
+      targetFromBehind: o.targetFromBehind, petToHit: pet.toHit
     });
 
     var rng = createRng(o.seed);

@@ -527,6 +527,12 @@
     .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
     .tab-panel { display: block; }
     .tab-panel.hidden { display: none; }
+    /* Class Summary tab is self-contained: hide the shared character cards and the melee/spell report while it is active. */
+    body[data-active-tab="summary"] #shared-inventory-display,
+    body[data-active-tab="summary"] #aa-configurator,
+    body[data-active-tab="summary"] #character-module,
+    body[data-active-tab="summary"] #overcap-warning,
+    body[data-active-tab="summary"] .report-section { display: none !important; }
     .tab-content-wrapper { max-width: 900px; }
     .banner {
       display: flex;
@@ -2475,6 +2481,7 @@
     <button type="button" class="tab-btn" id="tab-ranged" aria-selected="false">Ranged</button>
     <button type="button" class="tab-btn" id="tab-tanking" aria-selected="false" title="In development — may be buggy or inaccurate. Simulate how much damage you would take from a mob, and how tight a Complete Heal chain needs to be">Tanking <span style="opacity:0.65;font-size:0.75em;">(beta)</span></button>
     <button type="button" class="tab-btn" id="tab-rotation" aria-selected="false" title="In development — may be buggy or inaccurate. Plan a caster's nuke rotation against the GCD, recast timers and mana, and see the resulting DPS">Spells <span style="opacity:0.65;font-size:0.75em;">(beta)</span></button>
+    <button type="button" class="tab-btn" id="tab-summary" aria-selected="false" title="Compare every class side by side: DPS ceilings and the weapons needed to reach them, under identical buffs and target">Class Summary</button>
   </div>
 
   <!-- Shared inventory display — shown for all tabs when inventory is loaded -->
@@ -2726,9 +2733,9 @@
           </div>
         </div>
         <div id="fistweaving-row" style="display: none;">
-          <label class="checkbox-label char-checkbox"><input type="checkbox" id="fistweaving"> Force Fistweaving (2H Only)</label>
+          <label class="checkbox-label char-checkbox"><input type="checkbox" id="fistweaving"> Force 2H Weave (2H Only)</label>
           <div class="char-field char-field-num" style="margin-top:0.5rem;">
-            <label for="fistweaving-reaction-delay-ms" class="small-label">Fistweave reaction delay (ms)</label>
+            <label for="fistweaving-reaction-delay-ms" class="small-label">2H Weave reaction delay (ms)</label>
             <input type="number" id="fistweaving-reaction-delay-ms" min="0" max="1000" step="10" value="200">
           </div>
         </div>
@@ -3636,6 +3643,76 @@
   </div><!-- /.tab-content-wrapper -->
   </div><!-- /#rotation-tab -->
 
+  <div id="summary-tab" class="tab-panel hidden">
+  <style>
+    #summary-tab .cs-controls { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:0.6rem 1rem; margin:0.75rem 0; max-width:900px; }
+    #summary-tab .cs-controls label.small-label { display:block; margin-bottom:0.15rem; }
+    #summary-tab .cs-controls input[type=number], #summary-tab .cs-controls select { width:100%; }
+    #summary-tab .cs-actions { display:flex; align-items:center; gap:0.8rem; flex-wrap:wrap; margin:0.5rem 0 1rem; }
+    #summary-tab .cs-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+    #summary-tab .cs-table th { text-align:left; padding:0.35rem 0.5rem; border-bottom:1px solid var(--border); color:var(--muted); font-weight:600; white-space:nowrap; }
+    #summary-tab .cs-table td { padding:0.4rem 0.5rem; border-bottom:1px solid var(--border); vertical-align:middle; }
+    #summary-tab .cs-table .r { text-align:right; font-variant-numeric:tabular-nums; }
+    #summary-tab .cs-row { cursor:pointer; }
+    #summary-tab .cs-row:hover { background:rgba(212,175,55,0.07); }
+    #summary-tab .cs-rank { color:var(--muted); width:2rem; }
+    #summary-tab .cs-barcol { min-width:200px; width:34%; }
+    #summary-tab .cs-bar { position:relative; display:flex; height:1.35rem; background:rgba(255,255,255,0.05); border-radius:3px; overflow:hidden; }
+    #summary-tab .cs-bar-player { background:linear-gradient(90deg,#8a6d1f,#d4af37); }
+    #summary-tab .cs-bar-pet { background:linear-gradient(90deg,#3b6f8a,#7eb8c9); }
+    #summary-tab .cs-bar-label { position:absolute; left:0.4rem; top:0; line-height:1.35rem; font-weight:700; color:#fff; text-shadow:0 0 3px #000; font-variant-numeric:tabular-nums; }
+    #summary-tab .cs-badge { font-size:0.65rem; padding:0.05rem 0.4rem; border-radius:9px; border:1px solid var(--border); color:var(--muted); margin-left:0.3rem; text-transform:uppercase; letter-spacing:0.04em; }
+    #summary-tab .cs-badge-caster { color:#7eb8c9; border-color:rgba(126,184,201,0.5); }
+    #summary-tab .cs-badge-melee { color:#d4af37; border-color:rgba(212,175,55,0.5); }
+    #summary-tab .cs-badge-hybrid { color:#9fd09f; border-color:rgba(159,208,159,0.5); }
+    #summary-tab .cs-setup { color:var(--muted); font-size:0.8rem; }
+    #summary-tab .cs-drop { color:#e0a030; }
+    #summary-tab .cs-dim { color:var(--muted); font-size:0.8rem; }
+    #summary-tab .cs-detail.hidden { display:none; }
+    #summary-tab .cs-detail-body { padding:0.4rem 0.2rem 0.6rem; display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:0.6rem 1.2rem; font-size:0.82rem; }
+    #summary-tab .cs-setups { margin:0.2rem 0 0 1.1rem; padding:0; }
+    #summary-tab .cs-legend { display:flex; gap:1rem; font-size:0.78rem; color:var(--muted); margin:0.3rem 0 0.6rem; }
+    #summary-tab .cs-legend i { display:inline-block; width:0.8rem; height:0.8rem; border-radius:2px; vertical-align:-1px; margin-right:0.3rem; }
+  </style>
+  <div class="tab-content-wrapper">
+  <div style="box-sizing:border-box;max-width:900px;margin:0 0 0.75rem;padding:0.65rem 1rem;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.35);border-radius:5px;font-size:0.82rem;color:var(--text);">
+    <strong>Class Summary.</strong> Every class is built the same way &mdash; level 65, near-BiS Planes of Power gear, every AA maxed, the same buffs and the same target &mdash; and then every usable weapon is tried to find that class's DPS ceiling. Casters get two numbers: <em>Peak</em> (a rotation with no mana limit) and <em>5-minute</em> (a fight where they can run out of mana). This does not touch your other tabs or your current character. Click a row for the top weapon setups and details.
+  </div>
+  <div class="cs-controls">
+    <div><label class="small-label" for="cs-target-ac">Target AC</label><input type="number" id="cs-target-ac" value="400" min="0"></div>
+    <div><label class="small-label" for="cs-mob-level">Target level</label><input type="number" id="cs-mob-level" value="65" min="1" max="75"></div>
+    <div><label class="small-label" for="cs-resists">Target resists (all)</label><input type="number" id="cs-resists" value="75" min="0"></div>
+    <div><label class="small-label" for="cs-spell-haste">Spell haste % (V1)</label><input type="number" id="cs-spell-haste" value="85" min="0" max="100"></div>
+    <div><label class="small-label" for="cs-v3-haste">Over-haste % (V3)</label><input type="number" id="cs-v3-haste" value="25" min="0" max="25"></div>
+    <div><label class="small-label" for="cs-pet-haste">Pet haste % (if auto buffs off)</label><input type="number" id="cs-pet-haste" value="0" min="0"></div>
+    <div><label class="small-label" for="cs-med">Caster meditation</label>
+      <select id="cs-med"><option value="sit" selected>Sit for med ticks</option><option value="mounted">Mounted</option><option value="ignore">Ignore med ticks</option></select></div>
+  </div>
+  <div class="cs-controls" style="margin-top:0;">
+    <label class="checkbox-label"><input type="checkbox" id="cs-nodrop" checked> Include no-drop weapons</label>
+    <label class="checkbox-label"><input type="checkbox" id="cs-weave" checked> Allow 2H weave</label>
+    <label class="checkbox-label"><input type="checkbox" id="cs-trueshot"> Enable Trueshot for rangers</label>
+    <label class="checkbox-label"><input type="checkbox" id="cs-pets" checked> Include pet DPS in totals</label>
+    <label class="checkbox-label"><input type="checkbox" id="cs-petbuffs" checked> Auto-apply best pet buffs</label>
+    <label class="checkbox-label"><input type="checkbox" id="cs-petfocus" checked> Pet focus item (Symbol of Ancient Summoning)</label>
+    <label class="checkbox-label"><input type="checkbox" id="cs-front"> Attack from the front</label>
+    <label class="checkbox-label"><input type="checkbox" id="cs-undead"> Undead target</label>
+  </div>
+  <div class="cs-actions">
+    <button type="button" id="btn-run-summary" class="magic-btn">Run Class Summary</button>
+    <button type="button" id="cs-export" class="magic-btn" style="display:none;">Export CSV</button>
+    <span id="cs-progress" class="hint" style="margin:0;"></span>
+    <span id="cs-rankby-wrap" style="display:none;font-size:0.82rem;">Rank by:
+      <label style="margin-left:0.4rem;"><input type="radio" name="cs-rankby" value="fivemin" checked> 5-minute</label>
+      <label style="margin-left:0.4rem;"><input type="radio" name="cs-rankby" value="peak"> Peak</label></span>
+  </div>
+  <div class="cs-legend"><span><i style="background:#d4af37"></i>Player</span><span><i style="background:#7eb8c9"></i>Pet</span><span><i style="background:#e0a030"></i>5-min below peak = mana limited</span></div>
+  <div id="cs-results"></div>
+  <p class="hint" style="max-width:900px;">Melee and archery figures are steady-state DPS over a 6000-second fight, averaged over several seeded runs. Hybrid classes (Paladin, Shadow Knight, Ranger, Beastlord, Bard) show weapon damage only; their spells and songs are not included. Pet damage is the pet's melee only (dual wielding and double attacking, with its focus item and the best raid ATK, STR and haste buffs found for it, if enabled) and is not reduced by anything the mob does back.</p>
+  </div><!-- /.tab-content-wrapper -->
+  </div><!-- /#summary-tab -->
+
+
   <!-- Shown when a simulation runs with any input above a cap (see js/ui/capAlerts.js) -->
   <div id="overcap-warning" style="display:none;box-sizing:border-box;max-width:900px;margin:0;padding:0.6rem 1rem;background:rgba(251,191,36,0.10);border:1px solid rgba(251,191,36,0.4);border-radius:5px;font-size:0.82rem;color:#fbbf24;align-items:flex-start;gap:0.5rem;">
     <span style="font-size:1.1rem;">&#9888;</span>
@@ -3690,6 +3767,7 @@
     <details id="version-log-details">
     <summary style="cursor:pointer; font-size:1.17em; font-weight:bold; margin:0; list-style:revert;">Version log</summary>
     <ul style="font-size: 0.9rem; color: var(--muted); margin: 0.5rem 0 0; padding-left: 1.25rem;">
+            <li><strong>2.18</strong> — New <strong>Class Summary</strong> tab: ranks every class side by side at level 65 in near-BiS gear with every AA maxed, the same buffs and the same target (AC 400, level 65, 75 resists by default; target, spell and over-haste, pet haste and meditation are adjustable), without touching your other tabs. <strong>Melee and hybrids:</strong> every usable weapon is tried (1H, 2H, dual wield, and 2H weave for Monk, Warrior, Ranger and Beastlord, which can be turned off), lore items are respected, GM items are excluded, and everyone melees at 125% haste (V3 over-haste defaults to 25%). <strong>Rangers</strong> get separate Melee and Bow rows; the bow uses Eagle Eye and a stationary target, with an optional Trueshot toggle that counts the discipline only for its 2-minute window. <strong>Casters</strong> show Peak (no mana limit) and 5-minute (mana limited) DPS, and the table shows the spell rotation they cast. <strong>Pets</strong> (Magician, Necromancer, Shaman, Shadow Knight, Beastlord) are included in totals, dual wielding and double attacking, with their pet focus item and the best raid ATK, STR and haste buffs. The Melee tab's monk "fistweaving" labels and report text now read "2H Weave" to match the other classes. Includes a new section in the Mechanics Guide.</li>
             <li><strong>2.17</strong> — Fixes and input behavior. <strong>Spell proc resists:</strong> procs no longer show bogus partial resists against very high resists (e.g. 1000 CR Lady Vox); the resist chance is no longer capped at 200, and the NPC level modifiers and partial-resist adjustments now follow the live server formula. <strong>Inputs:</strong> V3 haste can now be edited by hand while bard songs/buffs are active. All auto-filled inputs now follow "most recent change wins": a manual edit holds until the next buff, gear or level change, which then recalculates the field (V1/V3 haste, spell ATK, special-attack reuse times, backstab skill, ranged archery skill and worn archery mod, and the item mod inputs on inventory import).</li>
             <li><strong>2.16</strong> — AA class lists audited against the live Quarm <code>altadv_vars</code> table: Mental Clarity and Channeling Focus now appear for Paladin, Ranger, Shadow Knight, Bard and Beastlord; Spell Casting Reinforcement, Expertise, Subtlety and Deftness now match the classes that actually get them. Load Preset Character maxes the corrected lists.</li>
             <li><strong>2.15</strong> — New <strong>Load Preset Character</strong> button in the Equipped Items bar (left of Import Inventory): pick a class and get a level 65 character in near-BIS Planes of Power gear with every AA the class can take maxed, to see roughly where that class's performance ceiling sits.</li>
@@ -3986,9 +4064,11 @@
   <script src="js/modules/rotationEngine.js"></script>
   <script src="js/modules/petSpells.js"></script>
   <script src="js/modules/petCombat.js"></script>
+  <script src="js/modules/classSummary.js"></script>
   <script src="js/ui/usageLog.js"></script>
   <script src="js/ui/mod2Inputs.js"></script>
   <script src="js/ui/capAlerts.js"></script>
+  <script src="js/ui/classSummaryUI.js"></script>
   <script src="combat.js"></script>
   <script src="skillCapsData.js"></script>
 <script src="weaponSkillCaps.js"></script>
@@ -4376,7 +4456,7 @@
       }
 
       // When releasing: 1) Bump VERSION below. 2) Add a new <li> at the top of the Version log section above.
-      const VERSION = '2.17';
+      const VERSION = '2.18';
       const versionEl = $('app-version');
       if (versionEl) versionEl.textContent = 'v' + VERSION;
 
@@ -9606,7 +9686,7 @@
         const header = '<div class="sim-history-row sim-history-header"><span class="sim-history-w1">Weapon 1</span><span class="sim-history-w2">Weapon 2</span><span class="sim-history-target">Target</span><span class="sim-history-atk">Attack</span><span class="sim-history-ac">Mob AC</span><span class="sim-history-dps">DPS</span></div>';
         const rows = SIM_HISTORY.map(function (h) {
           var targetDisplay = (h.targetName != null && h.targetName !== '') ? h.targetName : '—';
-          var w2Display = (h.weapon2 || '—').replace(/</g, '&lt;') + (h.fistweaving ? ' <span class="fw-tag">FW</span>' : '');
+          var w2Display = (h.weapon2 || '—').replace(/</g, '&lt;') + (h.fistweaving ? ' <span class="fw-tag">2HW</span>' : '');
           return '<div class="sim-history-row">' +
             '<span class="sim-history-w1" title="' + (h.weapon1 || '').replace(/"/g, '&quot;') + '">' + (h.weapon1 || '—').replace(/</g, '&lt;') + '</span>' +
             '<span class="sim-history-w2" title="' + (h.weapon2 || '').replace(/"/g, '&quot;') + '">' + w2Display + '</span>' +
@@ -9752,7 +9832,8 @@
       }
       function showTab(tabId) {
         _activeTab = tabId;
-        var tabs = ['melee', 'ranged', 'tanking', 'rotation'];
+        document.body.setAttribute('data-active-tab', tabId);
+        var tabs = ['melee', 'ranged', 'tanking', 'rotation', 'summary'];
         tabs.forEach(function (t) {
           var panelEl = $(t + '-tab');
           var btnEl = $('tab-' + t);
@@ -9792,6 +9873,7 @@
         setUiMode(current === UI_MODES.EASY ? UI_MODES.ADVANCED : UI_MODES.EASY);
       }
       var modeBtn = $('btn-mode-toggle');
+      if ($('tab-summary')) $('tab-summary').addEventListener('click', function () { showTab('summary'); });
       if (modeBtn) modeBtn.addEventListener('click', toggleUiMode);
 
       // Landing splash: ask which mode to use once per device, and again whenever
@@ -10219,7 +10301,7 @@
           '</thead><tbody>';
         var rows = SIM_HISTORY.slice(0, 25).map(function (h) {
           var comboPlain = (h.weaponCombo || ((h.weapon1 || '-') + ' + ' + (h.weapon2 || '-'))).replace(/</g, '&lt;');
-          var fwTag = h.fistweaving ? '<span class="fw-tag">FW</span>' : '';
+          var fwTag = h.fistweaving ? '<span class="fw-tag">2HW</span>' : '';
           var comboDisplay = h.fistweaving ? comboPlain + fwTag : comboPlain;
           var level = h.level != null ? h.level : '-';
           var eff = h.effectiveHaste != null ? (Number(h.effectiveHaste).toFixed(1) + '%') : '-';
