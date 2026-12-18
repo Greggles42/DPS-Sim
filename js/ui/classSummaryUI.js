@@ -28,7 +28,6 @@
         undead: !!($('cs-undead') && $('cs-undead').checked) },
       spellHaste: num('cs-spell-haste', 85),
       v3Haste: Math.max(0, Math.min(25, num('cs-v3-haste', 25))),
-      includeNoDrop: !($('cs-nodrop') && !$('cs-nodrop').checked),
       medMode: ($('cs-med') && $('cs-med').value) || 'sit',
       fromBehind: !($('cs-front') && $('cs-front').checked),
       trueshot: !!($('cs-trueshot') && $('cs-trueshot').checked),

@@ -143,7 +143,7 @@
         Loading a preset replaces your current gear, level and AA ranks, exactly as importing an inventory would
         (your Target &amp; Fight settings are left alone). Paired slots (ears, rings, bracers) each get their own item from the list. A Ranger's quiver is not an equippable item in the sim, so its bow haste is applied
         through the Quiver WR% field instead. Weapons that don't fit the sim's slots (such as a Warrior's alternate
-        two-hander or a Bard's instrument) are not loaded. You can tweak anything afterward with Edit Inventory.
+        two-hander or a Bard's instrument) are not loaded. You can tweak anything afterward with Edit Inventory. Loading a preset also sets V3 Haste to 25% (so a melee character reaches the 125% haste cap used by the Class Summary) and, for a Ranger, turns on Eagle Eye. The preset has no arrow, so pick one in the Ranged tab.
       </p>
     </div>
 
@@ -2517,7 +2517,7 @@
       </p>
       <p>
         Rangers get two rows: <em>Ranger (Melee)</em> (the best weapon setup, including 2H weave) and <em>Ranger (Bow)</em>
-        (every usable bow and arrow combination). The bow row is steady-state archery DPS with Eagle Eye (+40% to-hit) always on. Trueshot is off by default, like the other big melee disciplines. The bow is assumed to be shooting a stationary target, as the Ranged tab does by default: a level 51+ Ranger does double archery damage against an NPC that is not moving or rooted, which is the normal case for a tanked raid boss. The summary always assumes this; there is no option to turn it off. Ticking <strong>Enable Trueshot for rangers</strong> adds the Trueshot discipline, which is a single 2-minute window
+        (every usable bow and arrow combination). The bow row is steady-state archery DPS with Eagle Eye (+40% to-hit) always on. Trueshot is off by default, like the other big melee disciplines. The bow is assumed to be shooting a stationary target, as the Ranged tab does by default: a level 51+ Ranger does double archery damage against an NPC that is not moving or rooted, which is the normal case for a tanked raid boss. The summary always assumes this; there is no option to turn it off. The Ranger is assumed to carry a best-in-slot quiver of 60% weight reduction (15% quiver haste, applied on top of the 125% haste cap). Target AC matters a lot for archery: the summary uses AC 400 while the Ranged tab defaults to a lower AC, so the two only match when set the same. Ticking <strong>Enable Trueshot for rangers</strong> adds the Trueshot discipline, which is a single 2-minute window
         (+105% archery damage and extra accuracy). The sim measures the bow for exactly those 120 seconds to get the <em>Peak</em>
         figure, and the <em>5-minute</em> figure averages 2 minutes of Trueshot with 3 minutes of normal archery, so the
         discipline only counts for the time it is actually active. Bow and arrow pairs are ranked by that 5-minute average, and the
@@ -2586,7 +2586,7 @@
         <li>Utility is not scored: an Enchanter's crowd control, a Bard's songs, a Cleric's healing, a Shaman's slows
           and similar do not appear in DPS.</li>
         <li>GM and test items (such as The Ban Hammer and the bow Oakwynd) are never considered.</li>
-        <li>The weapon pool includes no-drop items by default, so the ceiling may be an item few players can get.
+        <li>The weapon pool always includes no-drop items, so the ceiling may be an item few players can get.
           Untick that box to see only tradeable items.</li>
       </ul>
     </div>

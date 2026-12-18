@@ -799,6 +799,7 @@
     return { bows: bows, arrows: arrows };
   }
 
+  var QUIVER_WR = 60;   // fixed: a BIS ranger's quiver (60% weight reduction = 15% quiver haste)
   function simRanged(classId, settings, baseline, bow, arrow, runs, durationSec, seedBase, trueshot) {
     var t = settings.target, aa = baseline.aaOpts, gear = baseline.gear;
     var rw = Object.assign({}, bow);
@@ -806,7 +807,7 @@
     var ar = { damage: arrow.damage };
     if (arrow.elemType) { ar.elemType = arrow.elemType; ar.elemDamage = arrow.elemDamage; }
     var o = {
-      rangedWeapon: rw, arrow: ar, hastePercent: baseline.hastePercent, quiverHaste: Math.min(100, Math.max(0, baseline.quiverWR || 0)) / 400,
+      rangedWeapon: rw, arrow: ar, hastePercent: baseline.hastePercent, quiverHaste: QUIVER_WR / 400,
       level: settings.level, targetAC: t.ac, mobLevel: t.level, avoidance: global.EQCombat.getAvoidanceNPC(t.level),
       targetBodyType: t.undead ? 3 : null, targetMR: t.mr, targetFR: t.fr, targetCR: t.cr, targetPR: t.pr, targetDR: t.dr,
       mobClass: null, mobCanBlock: false, fromBehind: !!settings.fromBehind, fightDurationSec: durationSec,

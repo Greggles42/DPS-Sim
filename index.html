@@ -3689,7 +3689,6 @@
       <select id="cs-med"><option value="sit" selected>Sit for med ticks</option><option value="mounted">Mounted</option><option value="ignore">Ignore med ticks</option></select></div>
   </div>
   <div class="cs-controls" style="margin-top:0;">
-    <label class="checkbox-label"><input type="checkbox" id="cs-nodrop" checked> Include no-drop weapons</label>
     <label class="checkbox-label"><input type="checkbox" id="cs-weave" checked> Allow 2H weave</label>
     <label class="checkbox-label"><input type="checkbox" id="cs-trueshot"> Enable Trueshot for rangers</label>
     <label class="checkbox-label"><input type="checkbox" id="cs-pets" checked> Include pet DPS in totals</label>
@@ -14495,6 +14494,21 @@
       msgEl.textContent = select.options.length ? '' : 'No preset gear lists are available.';
       overlay.classList.add('is-open');
       overlay.setAttribute('aria-hidden', 'false');
+    // Baseline buffs the Class Summary assumes: 25% V3 haste for everyone, Eagle Eye for rangers.
+    var v3El = document.getElementById('v3-haste');
+    if (v3El) {
+      v3El.value = 25;
+      v3El.dispatchEvent(new Event('input', { bubbles: true }));
+      v3El.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    {
+      var eagleEl = document.querySelector('input[name="archery-accuracy"][value="' + (classId === 'ranger' ? 'eagle' : 'none') + '"]');
+      if (eagleEl) {
+        eagleEl.checked = true;
+        eagleEl.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+
       select.focus();
     }
     function close() {
